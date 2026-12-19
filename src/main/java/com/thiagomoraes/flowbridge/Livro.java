@@ -1,4 +1,4 @@
-package com.thiagomoraes.readwisethi;
+package com.thiagomoraes.flowbridge;
 import java.util.ArrayList;
 import java.util.List;
 

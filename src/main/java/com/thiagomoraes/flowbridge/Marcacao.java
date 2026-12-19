@@ -1,4 +1,4 @@
-package com.thiagomoraes.readwisethi;
+package com.thiagomoraes.flowbridge;
 
 
 

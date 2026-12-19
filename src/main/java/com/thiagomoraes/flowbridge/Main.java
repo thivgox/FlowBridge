@@ -1,4 +1,4 @@
-package com.thiagomoraes.readwisethi;
+package com.thiagomoraes.flowbridge;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.util.ArrayList;
