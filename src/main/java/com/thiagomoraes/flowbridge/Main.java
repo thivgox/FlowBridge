@@ -1,7 +1,6 @@
 package com.thiagomoraes.flowbridge;
-
 import org.xml.sax.SAXException;
-
+import java.net.http.HttpResponse;
 import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,20 +14,21 @@ import java.util.Map;
 
 public class Main {
     public static void main(String[] args)
-            throws IOException, ParserConfigurationException, SAXException {
+            throws IOException, ParserConfigurationException,
+            SAXException, InterruptedException {
         System.out.println("FlowBridge init");
+        ClienteExtrator extrator = new ClienteExtrator();
+        HttpResponse<String> resposta = extrator.verificarStatus();
 
+        System.out.println("Status HTTP: " + resposta.statusCode());
+        System.out.println("Resposta API: " + resposta.body());
 
         LocalizadorArquivos localizador = new LocalizadorArquivos();
-
         Path arquivo = localizador.localizarMetadados();
-
         LeitorMetadados leitorMetadados = new LeitorMetadados();
 
         List<Livro> biblioteca = leitorMetadados.lerLivros(arquivo);
-
         System.out.println("Livros cadastrados: " + biblioteca.size());
-
         Map<String, List<Livro>> livrosPorAutor = new HashMap<>();
 
         LeitorMarcacoes leitorMarcacoes = new LeitorMarcacoes();
@@ -45,6 +45,7 @@ public class Main {
 
         int arquivosEncontrados = 0;
         int arquivosAusentes = 0;
+        boolean testeRealizado = false;
 
         for (String autor : livrosPorAutor.keySet()) {
             System.out.println("autor: " + autor);
@@ -75,7 +76,24 @@ public class Main {
                 if (possuiArquivo) {
 
                     leitorMarcacoes.lerMarcacoes(arquivoMarcacoes, livroAtual);
+                    if(!testeRealizado && possuiArquivoLivro){
+                        for(Marcacao marcacao : livroAtual.getMarcacoes()){
+                            if("kindle.highlight".equals(marcacao.getTipo())
+                                    && marcacao.getPosicaoInicial() != null
+                                    && marcacao.getPosicaoFinal() != null
+                                    && marcacao.getPosicaoFinal() > marcacao.getPosicaoInicial()) {
 
+                                HttpResponse<String> respostaExtracao =
+                                        extrator.extrair(livroAtual, marcacao);
+
+                                System.out.println("Status extração: " + respostaExtracao.statusCode());
+                                System.out.println("Resposta extração: " + respostaExtracao.body());
+
+                                testeRealizado = true;
+                                break;
+                            }
+                        }
+                    }
                     System.out.println("Highlights: " + livroAtual.getQuantidadeHighlights());
                     System.out.println("Bookmarks: " + livroAtual.getQuantidadeBookmarks());
                     System.out.println("Total de marcações: " + livroAtual.getQuantidadeMarcacao());
