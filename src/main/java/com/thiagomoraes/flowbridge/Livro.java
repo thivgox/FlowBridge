@@ -104,4 +104,7 @@ public class Livro  {
     public void setIdLivro(String idLivro) {
         this.idLivro = idLivro;
     }
+    public List<Marcacao> getMarcacoes() {
+        return List.copyOf(this.marcacoes);
+    }
 }

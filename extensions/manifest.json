@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "FlowBridge",
+  "version": "0.1.0",
+  "description": "Importador de marcações do Kindle",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "FlowBridge",
+    "default_popup": "popup.html"
+  }
+}

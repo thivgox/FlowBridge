@@ -36,3 +36,11 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+api/vendor/
+.idea/
+ .env
