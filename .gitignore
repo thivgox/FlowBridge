@@ -43,4 +43,5 @@ __pycache__/
 *.pyc
 api/vendor/
 .idea/
- .env
+.env
+dados/importacoes/
