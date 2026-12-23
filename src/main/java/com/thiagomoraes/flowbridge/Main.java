@@ -109,6 +109,21 @@ public class Main {
 
         System.out.println("Arquivos encontrados: " + arquivosEncontrados);
         System.out.println("Arquivos ausentes: " + arquivosAusentes);
+
+        Path arquivoWeb = Path.of(
+                System.getProperty("user.home"),
+                "Downloads",
+                "biblioteca-kindle.json"
+        );
+
+        LeitorBibliotecaWeb leitorWeb = new LeitorBibliotecaWeb();
+        List<Livro> livrosWeb = leitorWeb.lerLivros(arquivoWeb);
+        System.out.println("total livros: " + livrosWeb.size());
+
+        for(Livro livro : livrosWeb){
+            System.out.println(livro.getTitulo());
+            System.out.println("highlights: " + livro.getQuantidadeHighlights());
+        }
     }
 }
 
