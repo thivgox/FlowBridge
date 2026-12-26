@@ -35,8 +35,14 @@ public class ExportadorObsidian {
 
         String tituloSeguro = tituloLimpo
                 .replaceAll("[\\\\/:*?\"<>|]", "_");
+        Path arquivo = localizarNotaExistente(
+                pastaLivros,
+                livro.getIdLivro()
+        );
 
-        Path arquivo = pastaLivros.resolve(tituloSeguro + ".md");
+        if (arquivo == null) {
+            arquivo = pastaLivros.resolve(tituloSeguro + ".md");
+        }
 
         StringBuilder conteudo = new StringBuilder();
 
@@ -237,4 +243,43 @@ public class ExportadorObsidian {
             atualizarArquivo(arquivo, atualizado);
         }
     }
+
+    private Path localizarNotaExistente(
+            Path pastaLivros, String idLivro
+    ) throws IOException {
+
+        String identificador =
+                "<!-- flowbridge-asin: " + idLivro + " -->";
+
+        Path encontrada = null;
+
+        try (var arquivos = Files.walk(pastaLivros)) {
+
+            for (Path arquivo : arquivos
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName()
+                            .toString().endsWith(".md"))
+                    .toList()) {
+
+                try (var leitor = Files.newBufferedReader(
+                        arquivo, StandardCharsets.UTF_8)) {
+
+                    if (identificador.equals(leitor.readLine())) {
+
+                        if (encontrada != null) {
+                            throw new IOException(
+                                    "Mais de uma nota para o livro: "
+                                            + idLivro
+                            );
+                        }
+
+                        encontrada = arquivo;
+                    }
+                }
+            }
+        }
+
+        return encontrada;
+    }
+
 }

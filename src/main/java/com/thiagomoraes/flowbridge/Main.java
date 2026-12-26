@@ -13,8 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.sql.PreparedStatement;
-import java.util.List;
+
 
 public class Main {
     public static void main(String[] args)
@@ -72,6 +71,11 @@ public class Main {
         int arquivosAusentes = 0;
         int totalTextosExtraidos = 0;
 
+        int totalAdicionaisSqlite = 0;
+
+        ConsolidadorMarcacoes consolidadorMarcacoes =
+                new ConsolidadorMarcacoes();
+
         for (String autor : livrosPorAutor.keySet()) {
             System.out.println("autor: " + autor);
             List<Livro> livrosDoAutor = livrosPorAutor.get(autor);
@@ -100,33 +104,76 @@ public class Main {
 
                 if (possuiArquivo) {
 
-                    leitorMarcacoes.lerMarcacoes(arquivoMarcacoes, livroAtual);
-                    if (possuiArquivoLivro && livroAtual.getQuantidadeHighlights() > 0) {
-
-                        try {
-                            int quantidadeExtraida = extrator.extrairLote(livroAtual);
-
-                            totalTextosExtraidos += quantidadeExtraida;
-
-                            System.out.println("Textos extraídos: " + quantidadeExtraida);
-
-                        } catch (IOException e) {
-                            System.out.println(
-                                    "Falha na extração de " + livroAtual.getTitulo()
-                                            + ": " + e.getMessage()
-                            );
-                        }
-                    }
-                    System.out.println("Highlights: " + livroAtual.getQuantidadeHighlights());
-                    System.out.println("Bookmarks: " + livroAtual.getQuantidadeBookmarks());
-                    System.out.println("Total de marcações: " + livroAtual.getQuantidadeMarcacao());
-                    System.out.println("Última posição: " + livroAtual.getUltimaPosicaoLeitura());
+                    leitorMarcacoes.lerMarcacoes(
+                            arquivoMarcacoes, livroAtual
+                    );
 
                     arquivosEncontrados++;
 
                 } else {
+
                     arquivosAusentes++;
                 }
+
+                List<Marcacao> marcacoesSalvas =
+                        banco.buscarMarcacoesSalvas(
+                                livroAtual.getIdLivro()
+                        );
+
+                List<Marcacao> registrosSqlite =
+                        marcacoesSqlite.getOrDefault(
+                                livroAtual.getIdLivro(),
+                                List.of()
+                        );
+
+                int adicionais = consolidadorMarcacoes.consolidar(
+                        livroAtual,
+                        registrosSqlite,
+                        marcacoesSalvas
+                );
+
+                totalAdicionaisSqlite += adicionais;
+
+                if (adicionais > 0) {
+                    System.out.println(
+                            "Marcações exclusivas do SQLite: " + adicionais
+                    );
+                }
+
+                if (possuiArquivoLivro
+                        && livroAtual.getQuantidadeHighlights() > 0) {
+
+                    try {
+
+                        int quantidadeExtraida =
+                                extrator.extrairLote(livroAtual);
+
+                        totalTextosExtraidos += quantidadeExtraida;
+
+                        System.out.println(
+                                "Textos extraídos: " + quantidadeExtraida
+                        );
+
+                    } catch (IOException e) {
+
+                        System.out.println(
+                                "Falha na extração: " + e.getMessage()
+                        );
+                    }
+                }
+
+                System.out.println("Highlights: "
+                        + livroAtual.getQuantidadeHighlights());
+
+                System.out.println("Bookmarks: "
+                        + livroAtual.getQuantidadeBookmarks());
+
+                System.out.println("Total de marcações: "
+                        + livroAtual.getQuantidadeMarcacao());
+
+                System.out.println("Última posição: "
+                        + livroAtual.getUltimaPosicaoLeitura());
+
             }
         }
 
@@ -187,7 +234,10 @@ public class Main {
         }
         System.out.println("Livros processados: " + livrosExportados);
 
-
+        System.out.println(
+                "Total de marcações exclusivas do SQLite: "
+                        + totalAdicionaisSqlite
+        );
         System.out.println("Biblioteca consolidada: " + bibliotecaCompleta.size());
     }
 }
