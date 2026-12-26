@@ -3,6 +3,9 @@ from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from extrator_kfx import localizar_arquivo, converter_livro, extrair_texto
+from pathlib import Path
+from datetime import datetime
+import json
 app = FastAPI()
 
 
@@ -17,9 +20,10 @@ class PedidoExtracao(BaseModel):
 def verificar_status():
     return {"status": "ok"}
 
-@app.post("/extrair")
-@app.post("/importar-biblioteca")
 
+
+
+@app.post("/importar-biblioteca")
 def importar_biblioteca(livros : list[dict]):
 
     pasta = Path(__file__).resolve().parent.parent
@@ -27,7 +31,7 @@ def importar_biblioteca(livros : list[dict]):
 
     pasta.mkdir(parents=True, exist_ok=True)
 
-    horario = dataiame.now().strftime("%Y%m%d_%H%M%S")
+    horario = datetime.now().strftime("%Y%m%d_%H%M%S")
     nome = f"biblioteca_{horario}.json"
     arquivo = pasta / nome
 
@@ -41,7 +45,7 @@ def importar_biblioteca(livros : list[dict]):
             }
 
 
-
+@app.post("/extrair")
 def extrair(pedido: PedidoExtracao):
 
     if pedido.posicaoInicial < 0 or pedido.posicaoFinal <= pedido.posicaoInicial:
@@ -50,7 +54,7 @@ def extrair(pedido: PedidoExtracao):
     arquivo = localizar_arquivo(pedido.idLivro)
 
     if not arquivo.is_file():
-        raise HTTPException(status_code=404, details = "livro não encontrado")
+        raise HTTPException(status_code=404, detail = "livro não encontrado")
 
     dados = converter_livro(arquivo)
 
@@ -65,6 +69,55 @@ def extrair(pedido: PedidoExtracao):
         "idLivro": pedido.idLivro,
         "idMarcacao": pedido.idMarcacao,
         "texto": texto
+    }
+
+class MarcacaoExtracao(BaseModel):
+    idMarcacao: str
+    posicaoInicial: int
+    posicaoFinal: int
+
+class PedidoExtracaoLote(BaseModel):
+    idLivro: str = Field(pattern=r"^[A-Za-z0-9]+$")
+    marcacoes: list[MarcacaoExtracao]
+
+@app.post("/extrair-lote")
+def extrair(pedido: PedidoExtracaoLote):
+    arquivo = localizar_arquivo(pedido.idLivro)
+
+    if not arquivo.is_file():
+        raise HTTPException(
+        status_code=404,
+        detail = "livro nao encontrado"
+        )
+    dados = converter_livro(arquivo)
+    resultados = []
+    for marcacao in pedido.marcacoes:
+        if(
+            marcacao.posicaoInicial < 0 or
+            marcacao.posicaoFinal < marcacao.posicaoInicial
+        ):
+            resultados.append(
+                {
+                    "idMarcacao": marcacao.idMarcacao,
+                    "status": "erro",
+                    "motivo": "posicoes invalidas"
+                })
+            continue
+
+        texto = extrair_texto(
+            dados,
+            marcacao.posicaoInicial,
+            marcacao.posicaoFinal
+        )
+        resultados.append({
+            "idMarcacao": marcacao.idMarcacao,
+            "status": "extraido" if texto.strip() else "vazio",
+            "texto": texto
+        })
+    return {
+        "idLivro": pedido.idLivro,
+        "quantidade" : len(resultados),
+        "marcacoes" : resultados
     }
 
 

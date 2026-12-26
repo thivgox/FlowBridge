@@ -38,6 +38,11 @@ public class LeitorMarcacoes {
                 if(registro.hasNonNull("endPosition")){
                     posicaoFinal = registro.path("endPosition").asLong();
                 }
+                if (idMarcacao == null || idMarcacao.isBlank()) {
+                    idMarcacao = "local:" + tipoRegistro
+                            + ":" + posicaoInicial
+                            + ":" + posicaoFinal;
+                }
                 Marcacao marcacaoAtual = new Marcacao(idMarcacao, tipoRegistro, posicaoInicial,
                         posicaoFinal, dataCriacao,null);
                 livroAtual.adicionarMarcacao(marcacaoAtual);
