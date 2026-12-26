@@ -20,9 +20,9 @@ public class LeitorBibliotecaWeb {
             String idLivro = registro.path("idLivro").asText();
 
             Livro livroAtual = new Livro(titulo, autor, idLivro);
-            JsonNode marcacaoes = registro.path("marcacaoes");
+            JsonNode marcacoes = registro.path("marcacoes");
 
-            for(JsonNode marcacao : marcacaoes) {
+            for(JsonNode marcacao : marcacoes) {
                 String idMarcacao = marcacao.path("idMarcacao").asText(null);
                 String tipo = marcacao.path("tipo").asText(null);
                 String texto = marcacao.path("texto").asText(null);

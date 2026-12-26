@@ -5,18 +5,28 @@ import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.sql.PreparedStatement;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args)
             throws IOException, ParserConfigurationException,
-            SAXException, InterruptedException {
+            SAXException, InterruptedException, SQLException {
+
         System.out.println("FlowBridge init");
+
+        BancoDados banco = new BancoDados();
+        banco.inicializar();
+
+        System.out.println("Banco de dados inicializado");
         ClienteExtrator extrator = new ClienteExtrator();
         HttpResponse<String> resposta = extrator.verificarStatus();
 
@@ -24,6 +34,21 @@ public class Main {
         System.out.println("Resposta API: " + resposta.body());
 
         LocalizadorArquivos localizador = new LocalizadorArquivos();
+        Path bancoKindle = localizador.localizarBancoKindle();
+
+        LeitorMarcacoesSqlite leitorSqlite = new LeitorMarcacoesSqlite();
+
+        Map<String, List<Marcacao>> marcacoesSqlite =
+                leitorSqlite.lerMarcacoes(bancoKindle);
+
+        int totalSqlite = 0;
+
+        for (List<Marcacao> marcacoes : marcacoesSqlite.values()) {
+            totalSqlite += marcacoes.size();
+        }
+
+        System.out.println("Marcações do SQLite Kindle: " + totalSqlite);
+
         Path arquivo = localizador.localizarMetadados();
         LeitorMetadados leitorMetadados = new LeitorMetadados();
 
@@ -45,7 +70,7 @@ public class Main {
 
         int arquivosEncontrados = 0;
         int arquivosAusentes = 0;
-        boolean testeRealizado = false;
+        int totalTextosExtraidos = 0;
 
         for (String autor : livrosPorAutor.keySet()) {
             System.out.println("autor: " + autor);
@@ -76,22 +101,20 @@ public class Main {
                 if (possuiArquivo) {
 
                     leitorMarcacoes.lerMarcacoes(arquivoMarcacoes, livroAtual);
-                    if(!testeRealizado && possuiArquivoLivro){
-                        for(Marcacao marcacao : livroAtual.getMarcacoes()){
-                            if("kindle.highlight".equals(marcacao.getTipo())
-                                    && marcacao.getPosicaoInicial() != null
-                                    && marcacao.getPosicaoFinal() != null
-                                    && marcacao.getPosicaoFinal() > marcacao.getPosicaoInicial()) {
+                    if (possuiArquivoLivro && livroAtual.getQuantidadeHighlights() > 0) {
 
-                                HttpResponse<String> respostaExtracao =
-                                        extrator.extrair(livroAtual, marcacao);
+                        try {
+                            int quantidadeExtraida = extrator.extrairLote(livroAtual);
 
-                                System.out.println("Status extração: " + respostaExtracao.statusCode());
-                                System.out.println("Resposta extração: " + respostaExtracao.body());
+                            totalTextosExtraidos += quantidadeExtraida;
 
-                                testeRealizado = true;
-                                break;
-                            }
+                            System.out.println("Textos extraídos: " + quantidadeExtraida);
+
+                        } catch (IOException e) {
+                            System.out.println(
+                                    "Falha na extração de " + livroAtual.getTitulo()
+                                            + ": " + e.getMessage()
+                            );
                         }
                     }
                     System.out.println("Highlights: " + livroAtual.getQuantidadeHighlights());
@@ -109,21 +132,64 @@ public class Main {
 
         System.out.println("Arquivos encontrados: " + arquivosEncontrados);
         System.out.println("Arquivos ausentes: " + arquivosAusentes);
-
-        Path arquivoWeb = Path.of(
-                System.getProperty("user.home"),
-                "Downloads",
-                "biblioteca-kindle.json"
-        );
+        System.out.println("Total de textos extraídos: " + totalTextosExtraidos);
+        Path arquivoWeb = localizador.localizarImportacaoWeb();
 
         LeitorBibliotecaWeb leitorWeb = new LeitorBibliotecaWeb();
         List<Livro> livrosWeb = leitorWeb.lerLivros(arquivoWeb);
+        banco.salvarLivros(livrosWeb, "EBOK");
+        banco.salvarLivros(biblioteca, "PDOC");
+
+        System.out.println("Biblioteca persistida no SQLite");
         System.out.println("total livros: " + livrosWeb.size());
+        banco.salvarMarcacoes(livrosWeb);
+        banco.salvarMarcacoes(biblioteca);
+
+        ConsolidadorBiblioteca consolidador = new ConsolidadorBiblioteca();
+        List<Livro> bibliotecaCompleta =
+                consolidador.consolidar(biblioteca,livrosWeb);
+
 
         for(Livro livro : livrosWeb){
             System.out.println(livro.getTitulo());
             System.out.println("highlights: " + livro.getQuantidadeHighlights());
         }
+
+        Path vault = Path.of(
+                System.getProperty("user.home"),
+                "OneDrive",
+                "Documentos",
+                "Obsidian Vault"
+        );
+        MigradorExportacoes migrador = new MigradorExportacoes();
+
+        int exportacoesMigradas = migrador.migrar(vault, banco);
+
+        System.out.println("Exportações migradas: " + exportacoesMigradas);
+
+        ExportadorObsidian exportador = new ExportadorObsidian();
+
+        int livrosExportados = 0;
+
+        for (Livro livro : bibliotecaCompleta) {
+            if (livro.getMarcacoes().stream().anyMatch(marcacao ->
+                    "kindle.highlight".equals(marcacao.getTipo())
+                            && marcacao.getTexto() != null
+                            && !marcacao.getTexto().isBlank())) {
+                try {
+                    exportador.exportarLivro(livro, vault, banco);                    livrosExportados++;
+                }catch (FileAlreadyExistsException e){
+                    System.out.println(
+                            "arq nao atualizado" + livro.getTitulo()
+                    );
+                }
+            }
+        }
+        System.out.println("Livros processados: " + livrosExportados);
+
+
+        System.out.println("Biblioteca consolidada: " + bibliotecaCompleta.size());
     }
 }
+
 

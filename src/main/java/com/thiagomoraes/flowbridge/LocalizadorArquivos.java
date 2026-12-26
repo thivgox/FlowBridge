@@ -1,5 +1,7 @@
 package com.thiagomoraes.flowbridge;
-
+import java.nio.file.Files;
+import java.io.IOException;
+import java.util.Comparator;
 import java.nio.file.Path;
 
 public class LocalizadorArquivos{
@@ -39,5 +41,44 @@ public class LocalizadorArquivos{
                 .resolve(nomeDaPasta)
                 .resolve(nomeDaPasta + ".azw");
     }
+    public Path localizarImportacaoWeb()throws IOException{
+        Path pasta = Path.of("dados", "importacoes");
 
+        try(var arquivos = Files.list(pasta)){
+            return arquivos
+                    .filter(Files::isRegularFile)
+                    .filter(arquivo -> arquivo.getFileName()
+                            .toString().matches("biblioteca_\\d{8}_\\d{6}\\.json"))
+                    .max(Comparator.comparing(
+                            arquivo -> arquivo.getFileName().toString()
+                    ))
+                    .orElseThrow(() ->
+                            new IOException("nenhuma importacao encontrada"));
+
+        }
+    }
+
+    public Path localizarBancoKindle() throws IOException {
+
+        Path pasta = pastaKindle.getParent()
+                .resolve("annotations")
+                .resolve("internal");
+
+        try (var arquivos = Files.walk(pasta, 2)) {
+
+            var bancos = arquivos
+                    .filter(Files::isRegularFile)
+                    .filter(a -> a.getFileName().toString()
+                            .equals("ksdk_annotation_v1.db"))
+                    .toList();
+
+            if (bancos.size() != 1) {
+                throw new IOException(
+                        "Quantidade inesperada de bancos Kindle: " + bancos.size()
+                );
+            }
+
+            return bancos.get(0);
+        }
+    }
 }

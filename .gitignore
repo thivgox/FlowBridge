@@ -45,3 +45,5 @@ api/vendor/
 .idea/
 .env
 dados/importacoes/
+dados/*.db
+dados/*.db-*
