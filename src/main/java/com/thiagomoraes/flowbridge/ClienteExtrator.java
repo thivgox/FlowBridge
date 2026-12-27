@@ -62,10 +62,12 @@ public class ClienteExtrator {
         Map<String, Marcacao> marcacaoesPorId = new HashMap<>();
         for(Marcacao marcacao : livro.getMarcacoes()) {
             if ("kindle.highlight".equals(marcacao.getTipo())
-                && marcacao.getPosicaoInicial() != null
-                && marcacao.getPosicaoFinal() != null
-                && marcacao.getPosicaoInicial() >= 0
-                && marcacao.getPosicaoFinal() >= marcacao.getPosicaoInicial()) {
+                    && marcacao.getPosicaoInicial() != null
+                    && marcacao.getPosicaoFinal() != null
+                    && marcacao.getPosicaoInicial() >= 0
+                    && marcacao.getPosicaoFinal() >= marcacao.getPosicaoInicial()
+                    && (marcacao.getTexto() == null
+                    || marcacao.getTexto().isBlank())) {
 
                 ObjectNode item = marcacoes.addObject();
                 item.put("idMarcacao", marcacao.getIdMarcacao());

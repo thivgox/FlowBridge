@@ -47,3 +47,8 @@ api/vendor/
 dados/importacoes/
 dados/*.db
 dados/*.db-*
+dados/backups-obsidian-v1/
+
+# Dados pessoais e cofres de testes (somente locais)
+/dados/
+/testeFlowBridge/

@@ -7,6 +7,14 @@ from pathlib import Path
 from datetime import datetime
 import json
 app = FastAPI()
+from classificador import (
+    ClassificadorTematico,
+    ResultadoClassificacao
+)
+classificador = ClassificadorTematico()
+
+from urllib.error import HTTPError, URLError
+from pydantic import ValidationError
 
 
 
@@ -119,5 +127,45 @@ def extrair(pedido: PedidoExtracaoLote):
         "quantidade" : len(resultados),
         "marcacoes" : resultados
     }
+class PedidoClassificacao(BaseModel):
 
+    texto: str
+    tituloLivro: str = ""
+    autor: str = ""
+
+
+@app.post(
+    "/classificar",
+    response_model=ResultadoClassificacao
+)
+def classificar(pedido: PedidoClassificacao):
+
+    try:
+
+        return classificador.classificar(
+            pedido.texto,
+            pedido.tituloLivro,
+            pedido.autor
+        )
+
+    except HTTPError:
+
+        raise HTTPException(
+            status_code=502,
+            detail="Erro na resposta do Ollama"
+        )
+
+    except (URLError, TimeoutError):
+
+        raise HTTPException(
+            status_code=503,
+            detail="Ollama indisponivel"
+        )
+
+    except (ValidationError, ValueError, KeyError):
+
+        raise HTTPException(
+            status_code=502,
+            detail="Resposta invalida do modelo de IA"
+        )
 

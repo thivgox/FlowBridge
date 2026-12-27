@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Comparator;
 
 public class ExportadorObsidian {
 
@@ -35,8 +36,14 @@ public class ExportadorObsidian {
 
         String tituloSeguro = tituloLimpo
                 .replaceAll("[\\\\/:*?\"<>|]", "_");
+        Path arquivo = localizarNotaExistente(
+                pastaLivros,
+                livro.getIdLivro()
+        );
 
-        Path arquivo = pastaLivros.resolve(tituloSeguro + ".md");
+        if (arquivo == null) {
+            arquivo = pastaLivros.resolve(tituloSeguro + ".md");
+        }
 
         StringBuilder conteudo = new StringBuilder();
 
@@ -60,6 +67,9 @@ public class ExportadorObsidian {
         Set<String> idsExportados =
                 banco.buscarIdsExportados(livro.getIdLivro());
 
+        Set<String> idsExcluidos =
+                banco.buscarIdsExcluidos(livro.getIdLivro());
+
         List<String> idsNovos = new ArrayList<>();
 
         StringBuilder novosDestaques = new StringBuilder();
@@ -70,7 +80,7 @@ public class ExportadorObsidian {
             );
         }
 
-        for (Marcacao marcacao : livro.getMarcacoes()) {
+        for (Marcacao marcacao : livro.getMarcacoesOrdenadas()) {
 
             if ("kindle.highlight".equals(marcacao.getTipo())
                     && marcacao.getTexto() != null
@@ -83,7 +93,8 @@ public class ExportadorObsidian {
                 }
 
                 if (!idsExportados.contains(id)
-                        && !idsNovos.contains(id)) {
+                        && !idsNovos.contains(id)
+                        && !idsExcluidos.contains(id)) {
 
                     String identificador =
                             "<!-- flowbridge-marcacao: " + id + " -->";
@@ -147,10 +158,12 @@ public class ExportadorObsidian {
                     idsNovos
             );
         }
+
         limparIdentificadores(arquivo, livro.getIdLivro(), banco);
+        reordenarDestaques(arquivo, livro.getIdLivro(), banco);
 
         return arquivo;
-    }
+     }
 
     private void atualizarArquivo(Path arquivo, String conteudo)
             throws IOException {
@@ -180,7 +193,6 @@ public class ExportadorObsidian {
             Files.deleteIfExists(temporario);
         }
     }
-
 
     private void limparIdentificadores(
             Path arquivo, String idLivro, BancoDados banco)
@@ -237,4 +249,172 @@ public class ExportadorObsidian {
             atualizarArquivo(arquivo, atualizado);
         }
     }
+
+    private Path localizarNotaExistente(
+            Path pastaLivros, String idLivro
+    ) throws IOException {
+
+        String identificador =
+                "<!-- flowbridge-asin: " + idLivro + " -->";
+
+        Path encontrada = null;
+
+        try (var arquivos = Files.walk(pastaLivros)) {
+
+            for (Path arquivo : arquivos
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName()
+                            .toString().endsWith(".md"))
+                    .toList()) {
+
+                try (var leitor = Files.newBufferedReader(
+                        arquivo, StandardCharsets.UTF_8)) {
+
+                    if (identificador.equals(leitor.readLine())) {
+
+                        if (encontrada != null) {
+                            throw new IOException(
+                                    "Mais de uma nota para o livro: "
+                                            + idLivro
+                            );
+                        }
+
+                        encontrada = arquivo;
+                    }
+                }
+            }
+        }
+
+        return encontrada;
+    }
+
+    private void reordenarDestaques(
+            Path arquivo, String idLivro, BancoDados banco)
+            throws IOException, SQLException {
+
+        Set<String> ids = banco.buscarIdsExportados(idLivro);
+        ids.removeAll(banco.buscarIdsExcluidos(idLivro));
+        List<Marcacao> exportadas = new ArrayList<>();
+
+        for(Marcacao marcacao : banco.buscarMarcacoesSalvas(idLivro)){
+            if(ids.contains(marcacao.getIdMarcacao())) {
+                if (!"kindle.highlight".equals(marcacao.getTipo())
+                        || marcacao.getPosicaoInicial() == null
+                        || marcacao.getTexto() == null
+                        || marcacao.getTexto().isBlank()) {
+
+                    return;
+                }
+                exportadas.add(marcacao);
+
+            }
+        }
+        if(exportadas.isEmpty()||exportadas.size() != ids.size()){
+            return;
+        }
+
+        exportadas.sort(
+                Comparator.comparing(Marcacao::getPosicaoInicial)
+                        .thenComparing(Marcacao::getIdMarcacao)
+
+        );
+
+        String conteudo = Files.readString(
+                arquivo, StandardCharsets.UTF_8
+        );
+
+        String inicio = "<!-- flowbridge-inicio -->";
+        String fim = "<!-- flowbridge-fim -->";
+
+        int posInicio = conteudo.indexOf(inicio);
+        int posFim = conteudo.indexOf(fim);
+
+        if(posInicio < 0 || posFim <= posInicio) {
+            throw new IOException("Estrutura invalida: " +arquivo);
+
+        }
+
+        posInicio += inicio.length();
+        String atual = normalizarQuebras(
+                conteudo.substring(posInicio, posFim)
+        );
+
+        List<String> blocos = new ArrayList<>();
+        StringBuilder ordenado = new StringBuilder("\n\n");
+
+        for (Marcacao marcacao : exportadas) {
+            String bloco = "> "
+                    + normalizarQuebras(marcacao.getTexto())
+                    + "\n\n";
+
+            blocos.add(bloco);
+            ordenado.append(bloco);
+        }
+
+        if (atual.equals(ordenado.toString())) {
+            return;
+        }
+
+        if (!correspondeAosDestaques(atual, blocos)) {
+
+            System.out.println(
+                    "Ordem preservada por seguranca: "
+                            + arquivo.getFileName()
+            );
+
+            return;
+        }
+
+        String atualizado = conteudo.substring(0, posInicio)
+                + ordenado
+                + conteudo.substring(posFim);
+
+        atualizarArquivo(arquivo, atualizado);
+    }
+
+    private boolean correspondeAosDestaques(
+            String atual, List<String> blocos
+    ) {
+
+        if (!atual.startsWith("\n\n")) {
+            return false;
+        }
+
+        String restante = atual.substring(2);
+
+        blocos.sort(
+                Comparator.comparingInt(String::length).reversed()
+        );
+
+        while (!blocos.isEmpty()) {
+
+            int indice = -1;
+
+            for (int i = 0; i < blocos.size(); i++) {
+
+                if (restante.startsWith(blocos.get(i))) {
+
+                    indice = i;
+                    break;
+                }
+            }
+
+            if (indice == -1) {
+                return false;
+            }
+
+            restante = restante.substring(
+                    blocos.remove(indice).length()
+            );
+        }
+
+        return restante.isEmpty();
+    }
+
+    private String normalizarQuebras(String texto) {
+
+        return texto.replace("\r\n", "\n")
+                .replace("\r", "\n");
+    }
 }
+
