@@ -1,6 +1,7 @@
 package com.thiagomoraes.flowbridge;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 
 public class Livro  {
     private  String titulo;
@@ -106,5 +107,13 @@ public class Livro  {
     }
     public List<Marcacao> getMarcacoes() {
         return List.copyOf(this.marcacoes);
+    }
+    public List<Marcacao> getMarcacoesOrdenadas() {
+        List<Marcacao> ordenadas = new ArrayList<>(this.marcacoes);
+
+        ordenadas.sort(Comparator.comparing(Marcacao::getPosicaoInicial,
+                Comparator.nullsLast(Comparator.naturalOrder())));
+
+        return ordenadas;
     }
 }

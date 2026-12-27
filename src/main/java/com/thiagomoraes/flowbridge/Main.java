@@ -5,7 +5,6 @@ import javax.xml.parsers.ParserConfigurationException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -24,6 +23,10 @@ public class Main {
 
         BancoDados banco = new BancoDados();
         banco.inicializar();
+        ConfiguracaoFlowBridge configuracao =
+                new ConfiguracaoFlowBridge();
+        Path vault = configuracao.localizarVault();
+        System.out.println("Cofre configurado: " + vault);
 
         System.out.println("Banco de dados inicializado");
         ClienteExtrator extrator = new ClienteExtrator();
@@ -202,37 +205,10 @@ public class Main {
             System.out.println("highlights: " + livro.getQuantidadeHighlights());
         }
 
-        Path vault = Path.of(
-                System.getProperty("user.home"),
-                "OneDrive",
-                "Documentos",
-                "Obsidian Vault"
-        );
-        MigradorExportacoes migrador = new MigradorExportacoes();
 
-        int exportacoesMigradas = migrador.migrar(vault, banco);
-
-        System.out.println("Exportações migradas: " + exportacoesMigradas);
-
-        ExportadorObsidian exportador = new ExportadorObsidian();
-
-        int livrosExportados = 0;
-
-        for (Livro livro : bibliotecaCompleta) {
-            if (livro.getMarcacoes().stream().anyMatch(marcacao ->
-                    "kindle.highlight".equals(marcacao.getTipo())
-                            && marcacao.getTexto() != null
-                            && !marcacao.getTexto().isBlank())) {
-                try {
-                    exportador.exportarLivro(livro, vault, banco);                    livrosExportados++;
-                }catch (FileAlreadyExistsException e){
-                    System.out.println(
-                            "arq nao atualizado" + livro.getTitulo()
-                    );
-                }
-            }
-        }
-        System.out.println("Livros processados: " + livrosExportados);
+        
+        ExportadorObsidianV1 exportador = new ExportadorObsidianV1();
+        exportador.exportar(vault, banco, true);
 
         System.out.println(
                 "Total de marcações exclusivas do SQLite: "

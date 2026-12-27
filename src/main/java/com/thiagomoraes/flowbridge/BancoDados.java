@@ -69,6 +69,44 @@ public class BancoDados {
                         REFERENCES marcacoes(id_livro, id_marcacao)
                 )
                 """);
+
+            comando.execute("""
+                CREATE TABLE IF NOT EXISTS classificacoes (
+                    id_livro TEXT NOT NULL,
+                    id_marcacao TEXT NOT NULL,
+                    classificavel INTEGER NOT NULL CHECK (classificavel IN (0, 1)),
+                    titulo TEXT NOT NULL,
+                    texto_sha256 TEXT NOT NULL CHECK (length(texto_sha256) = 64),
+                    fonte TEXT NOT NULL,
+                    versao TEXT NOT NULL,
+                    rotulos_revisados INTEGER NOT NULL DEFAULT 0 CHECK (rotulos_revisados IN (0, 1)),
+                    observacao TEXT NOT NULL DEFAULT '',
+                    data_classificacao TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (id_livro, id_marcacao),
+                    FOREIGN KEY (id_livro, id_marcacao)
+                        REFERENCES marcacoes(id_livro, id_marcacao) ON DELETE CASCADE,
+                    CHECK ((classificavel = 1 AND length(trim(titulo)) BETWEEN 1 AND 80)
+                        OR (classificavel = 0 AND titulo = ''))
+                )
+                """);
+
+            comando.execute("""
+                CREATE TABLE IF NOT EXISTS classificacao_temas (
+                    id_livro TEXT NOT NULL,
+                    id_marcacao TEXT NOT NULL,
+                    tema TEXT NOT NULL CHECK (length(trim(tema)) > 0),
+                    ordem INTEGER NOT NULL CHECK (ordem BETWEEN 1 AND 3),
+                    PRIMARY KEY (id_livro, id_marcacao, tema),
+                    UNIQUE (id_livro, id_marcacao, ordem),
+                    FOREIGN KEY (id_livro, id_marcacao)
+                        REFERENCES classificacoes(id_livro, id_marcacao) ON DELETE CASCADE
+                )
+                """);
+
+            comando.execute("""
+                CREATE INDEX IF NOT EXISTS idx_classificacao_temas_tema
+                    ON classificacao_temas(tema)
+                """);
         }
     }
 
@@ -254,5 +292,30 @@ public class BancoDados {
         return marcacoes;
     }
 
+    public Set<String> buscarIdsExcluidos(String idLivro)
+            throws SQLException, IOException {
 
+        String sql = """
+            SELECT id_marcacao
+            FROM marcacoes
+            WHERE id_livro = ?
+            AND data_exclusao IS NOT NULL
+            """;
+
+        Set<String> ids = new HashSet<>();
+
+        try (Connection con = conectar();
+             PreparedStatement comando = con.prepareStatement(sql)) {
+
+            comando.setString(1, idLivro);
+
+            try (ResultSet resultado = comando.executeQuery()) {
+                while (resultado.next()) {
+                    ids.add(resultado.getString("id_marcacao"));
+                }
+            }
+        }
+
+        return ids;
+    }
 }
