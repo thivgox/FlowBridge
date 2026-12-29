@@ -1,0 +1,139 @@
+{
+  "versao": 1,
+  "macrotemas": [
+    {
+      "id": "filosofia",
+      "nome": "Filosofia e condição humana",
+      "temas": [
+        "Existência",
+        "Sentido da vida",
+        "Autenticidade",
+        "Liberdade",
+        "Morte",
+        "Ética",
+        "Religião",
+        "Tempo"
+      ]
+    },
+    {
+      "id": "mente",
+      "nome": "Mente e subjetividade",
+      "temas": [
+        "Autoconhecimento",
+        "Consciência",
+        "Identidade",
+        "Imaginação",
+        "Inconsciente",
+        "Loucura",
+        "Memória",
+        "Percepção",
+        "Psicanálise",
+        "Psicologia",
+        "Sonhos"
+      ]
+    },
+    {
+      "id": "afetos",
+      "nome": "Afetos e relações humanas",
+      "temas": [
+        "Amor",
+        "Desejo",
+        "Felicidade",
+        "Medo",
+        "Relações humanas",
+        "Sofrimento",
+        "Solidão"
+      ]
+    },
+    {
+      "id": "sociedade",
+      "nome": "Sociedade, história e poder",
+      "temas": [
+        "Colonialismo",
+        "História",
+        "Poder",
+        "Política",
+        "Preconceito",
+        "Sociedade",
+        "Trabalho",
+        "Violência"
+      ]
+    },
+    {
+      "id": "arte",
+      "nome": "Arte e linguagem",
+      "temas": [
+        "Arte",
+        "Estética",
+        "Linguagem",
+        "Literatura",
+        "Música",
+        "Poesia"
+      ]
+    },
+    {
+      "id": "conhecimento",
+      "nome": "Conhecimento e ciência",
+      "temas": [
+        "Ciência",
+        "Conhecimento"
+      ]
+    },
+    {
+      "id": "cotidiano",
+      "nome": "Corpo, natureza e cotidiano",
+      "temas": [
+        "Corpo",
+        "Natureza",
+        "Vida cotidiana"
+      ]
+    }
+  ],
+  "definicoes": {
+    "Amor": "Afeto, vínculo amoroso e entrega emocional",
+    "Arte": "Criação e expressão artística",
+    "Autenticidade": "Coerência entre valores pessoais e modo de viver",
+    "Autoconhecimento": "Compreensão dos próprios sentimentos e comportamentos",
+    "Ciência": "Investigação científica e conhecimento empírico",
+    "Colonialismo": "Dominação colonial e suas consequências",
+    "Conhecimento": "Aquisição, limites e natureza do saber",
+    "Consciência": "Experiência consciente e estados de lucidez",
+    "Corpo": "Experiência corporal, fisiologia e corporeidade",
+    "Desejo": "Impulsos, vontades e aspirações",
+    "Estética": "Reflexões sobre beleza e experiência estética",
+    "Ética": "Valores morais, responsabilidade e conduta",
+    "Existência": "Reflexões sobre o ser e a condição de existir",
+    "Felicidade": "Bem-estar, alegria e realização",
+    "História": "Processos históricos e transformações de épocas",
+    "Identidade": "Constituição do eu e pertencimento",
+    "Imaginação": "Criação mental, fantasia e possibilidades imaginadas",
+    "Inconsciente": "Processos mentais fora da consciência",
+    "Liberdade": "Autonomia, escolhas e restrições",
+    "Linguagem": "Palavras, comunicação e construção de significados",
+    "Literatura": "Escrita, leitura, obras e criação literária",
+    "Loucura": "Perda da razão e estados de insanidade",
+    "Medo": "Temor, ameaça e insegurança",
+    "Memória": "Recordação, esquecimento e experiências passadas",
+    "Morte": "Mortalidade, finitude e enfrentamento da morte",
+    "Música": "Experiência, criação e expressão musical",
+    "Natureza": "Mundo natural e relação humana com ele",
+    "Percepção": "Interpretação sensorial e subjetiva da realidade",
+    "Poder": "Dominação, controle e relações de autoridade",
+    "Poesia": "Expressão poética e reflexão sobre o fazer poético",
+    "Política": "Governo, ideologias e organização política",
+    "Preconceito": "Discriminação, estereótipos e intolerância",
+    "Psicanálise": "Conceitos e interpretações especificamente psicanalíticos",
+    "Psicologia": "Processos psicológicos e comportamento humano",
+    "Relações humanas": "Interações, vínculos e conflitos interpessoais",
+    "Religião": "Fé, crenças e experiência religiosa",
+    "Sentido da vida": "Propósito, significado e finalidade da vida",
+    "Sociedade": "Normas coletivas, classes sociais e estruturas sociais",
+    "Sofrimento": "Dor física ou emocional, angústia e aflição",
+    "Solidão": "Isolamento e experiência de estar só",
+    "Sonhos": "Experiências oníricas e interpretação dos sonhos",
+    "Tempo": "Passagem do tempo e experiência da temporalidade",
+    "Trabalho": "Atividade profissional e relações de trabalho",
+    "Vida cotidiana": "Rotina, hábitos e experiências do cotidiano",
+    "Violência": "Agressão, coerção e destruição"
+  }
+}
