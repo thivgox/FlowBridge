@@ -105,6 +105,9 @@ public class ExportadorObsidianV1 {
         vault = vault.toAbsolutePath().normalize();
         if (!Files.isDirectory(vault)) throw new IOException("Cofre nao encontrado: " + vault);
         List<Destaque> destaques = ler(banco);
+        TaxonomiaTematica taxonomia = TaxonomiaTematica.carregar(
+                Path.of("config", "taxonomia.json")
+        );
         Map<String, List<Destaque>> livros = new LinkedHashMap<>();
         for (Destaque d : destaques) livros.computeIfAbsent(d.chave.livro(), k -> new ArrayList<>()).add(d);
         Map<String, Path> livrosExistentes = indexar(vault.resolve("Livros"), "flowbridge-asin");
@@ -176,6 +179,9 @@ public class ExportadorObsidianV1 {
         }
         // Temas que perderam todos os destaques continuam com as reflexoes pessoais.
         for (String t : temasExistentes.keySet()) temas.putIfAbsent(t, new LinkedHashMap<>());
+        for (String tema : taxonomia.definicoes().keySet()) {
+            temas.putIfAbsent(tema, new LinkedHashMap<>());
+        }
         for (var e : temas.entrySet()) {
             String tema = e.getKey(); String identidade = "<!-- flowbridge-tema: " + tema + " -->";
             Path arquivo = vault.resolve("Temas").resolve(seguro(tema) + ".md");
@@ -184,6 +190,11 @@ public class ExportadorObsidianV1 {
             String atual = lerSeExiste(arquivo); verificarIdentidade(arquivo, atual, identidade);
             int qtd = e.getValue().values().stream().mapToInt(List::size).sum();
             StringBuilder corpo = new StringBuilder("**" + qtd + " destaques**\n\n");
+            taxonomia.buscarMacrotema(tema).ifPresent(macrotema ->
+                    corpo.append("**Macrotema:** [[Macrotemas/")
+                            .append(seguro(macrotema.nome()))
+                            .append("]]\n\n")
+            );
             for (var grupo : e.getValue().entrySet()) {
                 String destino = linksLivros.get(grupo.getKey());
                 boolean fila = tema.equals(SEM_TEMA) || tema.equals(PENDENTE);
@@ -192,6 +203,7 @@ public class ExportadorObsidianV1 {
             }
             adicionar(plano, arquivo, atual, novoConteudo(atual, identidade + "\n\n", corpo.toString(), "\n\n## Minhas reflexões\n", true, arquivo));
         }
+        planejarMacrotemas(vault, taxonomia, plano);
         System.out.printf("Livros ativos: %d | Destaques ativos: %d | Notas tematicas: %d%n", livros.size(), destaques.size(), temas.size());
         System.out.printf("Classificacoes pendentes: %d | Arquivos novos: %d | Arquivos atualizados: %d%n", destaques.stream().filter(d -> !d.atual()).count(), plano.values().stream().filter(a -> a.antes() == null).count(), plano.values().stream().filter(a -> a.antes() != null).count());
         if (!aplicar) { System.out.println("Simulacao: nenhuma nota alterada."); return; }
@@ -199,6 +211,100 @@ public class ExportadorObsidianV1 {
         // Registro idempotente. A V1 nunca usa o ledger para decidir quais destaques estao ativos.
         for (var e : livros.entrySet()) banco.registrarExportacoes(e.getKey(), e.getValue().stream().map(d -> d.chave.marcacao()).toList());
         System.out.println("Exportacao V1 concluida.");
+    }
+    private void planejarMacrotemas(
+            Path vault,
+            TaxonomiaTematica taxonomia,
+            Map<Path, Alteracao> plano
+    ) throws IOException {
+
+        Path pasta = vault.resolve("Macrotemas");
+
+        StringBuilder indice = new StringBuilder();
+
+        indice.append("## Áreas do conhecimento\n\n");
+
+        Map<String, Path> existentes =
+                indexar(pasta, "flowbridge-macrotema");
+
+        for (TaxonomiaTematica.Macrotema macrotema
+                : taxonomia.macrotemas()) {
+
+            String nomeSeguro = seguro(macrotema.nome());
+
+            Path arquivo = pasta.resolve(nomeSeguro + ".md");
+
+            Path anterior = existentes.get(macrotema.id());
+
+            if (anterior != null && !anterior.equals(arquivo)) {
+                throw new IOException(
+                        "Macrotema movido: " + anterior
+                );
+            }
+
+            String identidade =
+                    "<!-- flowbridge-macrotema: "
+                            + macrotema.id() + " -->";
+
+            String atual = lerSeExiste(arquivo);
+
+            verificarIdentidade(arquivo, atual, identidade);
+
+            StringBuilder corpo = new StringBuilder();
+
+            corpo.append("## Temas relacionados\n\n");
+
+            for (String tema : macrotema.temas()) {
+
+                corpo.append("- [[Temas/")
+                        .append(seguro(tema))
+                        .append("]]\n");
+            }
+
+            adicionar(
+                    plano,
+                    arquivo,
+                    atual,
+                    novoConteudo(
+                            atual,
+                            identidade + "\n\n",
+                            corpo.toString(),
+                            "\n\n## Minhas reflexoes\n",
+                            true,
+                            arquivo
+                    )
+            );
+
+            indice.append("- [[Macrotemas/")
+                    .append(nomeSeguro)
+                    .append("]]\n");
+        }
+
+        Path arquivoIndice =
+                pasta.resolve("Mapa do conhecimento.md");
+
+        String identidadeIndice =
+                "<!-- flowbridge-mapa: conhecimento -->";
+
+        String atualIndice = lerSeExiste(arquivoIndice);
+
+        verificarIdentidade(
+                arquivoIndice, atualIndice, identidadeIndice
+        );
+
+        adicionar(
+                plano,
+                arquivoIndice,
+                atualIndice,
+                novoConteudo(
+                        atualIndice,
+                        identidadeIndice + "\n\n",
+                        indice.toString(),
+                        "\n",
+                        true,
+                        arquivoIndice
+                )
+        );
     }
 
     private static List<Destaque> ordemLegada(String corpo, List<Destaque> lista, Path arquivo) throws IOException {
