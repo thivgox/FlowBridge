@@ -11,10 +11,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import java.util.Map;
 import java.util.HashMap;
+import java.time.Duration;
 
 public class ClienteExtrator {
 
-    private final HttpClient cliente = HttpClient.newHttpClient();
+    private final HttpClient cliente = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .build();
     private final ObjectMapper mapper = new ObjectMapper();
 
 
@@ -39,19 +42,23 @@ public class ClienteExtrator {
         );
 
     }
+
     public HttpResponse<String> verificarStatus()
             throws IOException, InterruptedException {
 
         HttpRequest requisicao = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:8000/health"))
+                .timeout(Duration.ofSeconds(2))
                 .GET()
                 .build();
+
 
         return cliente.send(
                 requisicao,
                 HttpResponse.BodyHandlers.ofString()
         );
     }
+
     public int extrairLote(Livro livro)
         throws IOException, InterruptedException {
         ObjectNode corpo = mapper.createObjectNode();
